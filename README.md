@@ -1,5 +1,7 @@
 # Mahjong Dojo — Beginner Mahjong Tutorial & PWA
 
+**Play live:** https://mahjong-dojo.org/
+
 A mobile-first, offline-capable Progressive Web App built with **vanilla JavaScript (ES Modules), HTML5, and CSS** — zero build step and zero external runtime dependencies — designed to help complete beginners learn Mahjong step-by-step.
 
 Defaults to **Classic / Hong Kong 13-tile Mahjong**, with instant ruleset switching to learn **Japanese Riichi**, **Singaporean**, and **American** Mahjong.
@@ -90,6 +92,10 @@ This runs the zero-dependency browser test suite covering hand decomposition (4 
 ```text
 mahjong-tutorial/
 ├── index.html                  # App shell, header, bottom nav, native <dialog> modals
+├── 404.html                    # Custom 404 page
+├── _headers                    # Cloudflare security headers (CSP, COOP, cache control)
+├── .assetsignore               # Excludes dev/test/doc files from Cloudflare static asset deploys
+├── wrangler.jsonc              # Cloudflare Workers Static Assets config (serves 404.html)
 ├── manifest.webmanifest        # PWA manifest
 ├── sw.js                       # Offline-first Service Worker
 ├── icons/                      # SVG & PNG PWA app icons (192x192, 512x512)

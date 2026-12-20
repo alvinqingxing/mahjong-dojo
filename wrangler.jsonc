@@ -1,0 +1,14 @@
+{
+  "name": "mahjong-dojo",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}
