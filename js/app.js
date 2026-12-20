@@ -33,7 +33,7 @@ const installBanner = document.getElementById('install-banner');
 
 function parseHashRoute() {
   const hash = (window.location.hash || '').replace(/^#\/?/, '').trim();
-  return ROUTES.includes(hash) ? hash : 'learn';
+  return ROUTES.includes(hash) ? hash : 'play';
 }
 
 function toast(message) {
@@ -110,7 +110,7 @@ function renderActiveView() {
       renderReferenceView(viewRoot, ctx);
       break;
     default:
-      renderLearnView(viewRoot, ctx);
+      renderPlayView(viewRoot, ctx);
   }
 }
 
@@ -169,8 +169,7 @@ function openRulesetPicker() {
 
 document.getElementById('brand-home-btn')?.addEventListener('click', () => {
   playTileClick();
-  resetLearnView();
-  navigate('learn');
+  navigate('play');
 });
 
 document.getElementById('ruleset-switcher-btn')?.addEventListener('click', () => {

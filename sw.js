@@ -1,5 +1,5 @@
 /* Mahjong Dojo Service Worker — Offline-First App Shell */
-const CACHE_NAME = 'mahjong-dojo-v2';
+const CACHE_NAME = 'mahjong-dojo-v3';
 
 const APP_SHELL = [
   './',
