@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mahjong Dojo — Engine Test Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #09291f; color: #f6f3ea; padding: 20px; max-width: 820px; margin: 0 auto; }
+    h1 { color: #f5cf7a; }
+    .summary { font-size: 1.1rem; font-weight: 700; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
+    .summary.pass { background: rgba(47, 179, 124, 0.22); border: 1px solid #2fb37c; color: #b8fae0; }
+    .summary.fail { background: rgba(224, 79, 79, 0.22); border: 1px solid #e04f4f; color: #ffc5c5; }
+    .test { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.92rem; }
+    .pass-tag { color: #5ee6a8; font-weight: 700; }
+    .fail-tag { color: #ff8e8e; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Mahjong Dojo — Engine Test Suite</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <div id="results"></div>
+
+  <script type="module">
+    import { RULESETS, getRuleset } from '../rulesets/index.js';
+    import {
+      classifyMeld,
+      evaluateWinningHand,
+      findTenpaiWaits,
+      suggestBestDiscard
+    } from '../engine/evaluator.js';
+    import {
+      completeCharleston,
+      createGame,
+      declareSelfWin,
+      getSelfTurnActions,
+      humanDiscard,
+      resolveHumanClaim,
+      stepBotTurn,
+      undoLastTurn
+    } from '../engine/game.js';
+
+    const resultsEl = document.getElementById('results');
+    const summaryEl = document.getElementById('summary');
+    let passed = 0;
+    let failed = 0;
+
+    function test(name, fn) {
+      const div = document.createElement('div');
+      div.className = 'test';
+      try {
+        fn();
+        passed += 1;
+        div.innerHTML = `<span class="pass-tag">PASS</span> — ${name}`;
+      } catch (err) {
+        failed += 1;
+        div.innerHTML = `<span class="fail-tag">FAIL</span> — ${name}: <code>${err.message}</code>`;
+      }
+      resultsEl.appendChild(div);
+    }
+
+    function assert(cond, msg) {
+      if (!cond) throw new Error(msg || 'Assertion failed');
+    }
+
+    const hk = getRuleset('classic-hk');
+    const riichi = getRuleset('riichi');
+    const sg = getRuleset('singapore');
+    const am = getRuleset('american');
+
+    test('Classic/HK: standard 4 sets + 1 pair wins', () => {
+      const res = evaluateWinningHand(
+        ['2d', '3d', '4d', '5b', '6b', '7b', 'dr', 'dr', 'dr', '6c', '7c', '8c', '9d', '9d'],
+        [], hk, { isSelfDraw: true, seatWind: 'we', roundWind: 'we' }
+      );
+      assert(res.isWin, 'Expected winning hand');
+      assert(res.totalScore >= 2, `Expected >=2 Fan, got ${res.totalScore}`);
+    });
+
+    test('Classic/HK: Seven Pairs wins', () => {
+      const res = evaluateWinningHand(
+        ['1d', '1d', '4d', '4d', '2b', '2b', '7b', '7b', '3c', '3c', '8c', '8c', 'dr', 'dr'],
+        [], hk, { isSelfDraw: true }
+      );
+      assert(res.isWin && res.totalScore >= 4, 'Expected Seven Pairs win');
+    });
+
+    test('Classic/HK: Thirteen Orphans wins', () => {
+      const res = evaluateWinningHand(
+        ['1d', '9d', '1b', '9b', '1c', '9c', 'we', 'ws', 'ww', 'wn', 'dr', 'dg', 'dw', 'dr'],
+        [], hk, { isSelfDraw: true }
+      );
+      assert(res.isWin && res.totalScore >= 13, 'Expected Thirteen Orphans win');
+    });
+
+    test('Classic/HK: broken hand is rejected', () => {
+      const res = evaluateWinningHand(
+        ['1d', '3d', '4d', '5b', '6b', '7b', 'dr', 'dr', 'dr', '6c', '7c', '8c', '9d', '9d'],
+        [], hk, { isSelfDraw: true }
+      );
+      assert(!res.isWin, 'Expected broken hand to fail');
+    });
+
+    test('Tenpai wait finder detects exact two-sided waits (5d, 8d)', () => {
+      const { isTenpai, waits } = findTenpaiWaits(
+        ['2d', '3d', '4d', '5b', '6b', '7b', '3c', '4c', '5c', '6d', '7d', '8c', '8c'],
+        [], hk, { isSelfDraw: true }
+      );
+      assert(isTenpai, 'Expected Tenpai');
+      assert(waits.includes('5d') && waits.includes('8d') && waits.length === 2, `Unexpected waits: ${waits.join(',')}`);
+    });
+
+    test('Riichi: rejects 0-Yaku open hand even with Red 5s', () => {
+      const res = evaluateWinningHand(
+        ['1d', '2d', '3d', '4b', '5br', '6b', '6c', '7c', '8c', 'ws', 'ws'],
+        [{ type: 'chow', tiles: ['7d', '8d', '9d'] }],
+        riichi,
+        { isSelfDraw: false, seatWind: 'wn', roundWind: 'we' }
+      );
+      assert(!res.isWin && res.structureValid, 'Expected No-Yaku rejection');
+    });
+
+    test('Riichi: Tanyao + Red 5 wins with >= 2 Han and enforces Furiten on Ron', () => {
+      const hand = ['2d', '3d', '4d', '4b', '5br', '6b', '3c', '4c', '5c', '6d', '7d', '8d', '6c', '6c'];
+      const okRes = evaluateWinningHand(hand, [], riichi, { isSelfDraw: false, isFuriten: false });
+      assert(okRes.isWin && okRes.totalScore >= 2, `Expected >=2 Han, got ${okRes.totalScore}`);
+      const furitenRes = evaluateWinningHand(hand, [], riichi, { isSelfDraw: false, isFuriten: true });
+      assert(!furitenRes.isWin, 'Expected Furiten to block Ron');
+      const tsumoRes = evaluateWinningHand(hand, [], riichi, { isSelfDraw: true, isFuriten: true });
+      assert(tsumoRes.isWin, 'Expected Tsumo to succeed even in Furiten');
+    });
+
+    test('Singaporean: Animals award Tai and cap at 5 Tai', () => {
+      const hand = ['1b', '2b', '3b', '4b', '5b', '6b', '7b', '8b', '9b', 'dg', 'dg', 'dg', 'we', 'we'];
+      const res = evaluateWinningHand(hand, [], sg, {
+        isSelfDraw: true,
+        seatWind: 'we',
+        roundWind: 'we',
+        bonusTiles: ['a1', 'a2', 'f1', 's1']
+      });
+      assert(res.isWin && res.totalScore === 5, `Expected capped 5 Tai, got ${res.totalScore}`);
+    });
+
+    test('American: accepts Joker in Pung/Kong and rejects Joker in Pair', () => {
+      const validHand = ['2c', '2c', '2c', '4c', '4c', 'jk', '6c', '6c', '6c', '8c', '8c', '8c', 'f1', 'f2'];
+      const validRes = evaluateWinningHand(validHand, [], am, { isSelfDraw: true });
+      assert(validRes.isWin, 'Expected valid American 2-4-6-8 hand');
+
+      const invalidPairHand = ['2c', '2c', '2c', '4c', '4c', '4c', '6c', '6c', '6c', '8c', '8c', '8c', 'f1', 'jk'];
+      const invalidRes = evaluateWinningHand(invalidPairHand, [], am, { isSelfDraw: true });
+      assert(!invalidRes.isWin, 'Expected Joker in Pair to be rejected');
+    });
+
+    test('Meld classifier distinguishes Chow, Pong, Kong, Pair, and invalid sets', () => {
+      assert(classifyMeld(['3b', '4b', '5b']).type === 'chow');
+      assert(classifyMeld(['dr', 'dr', 'dr']).type === 'pong');
+      assert(!classifyMeld(['we', 'ws', 'ww']).valid);
+    });
+
+    test('Undo restores player hand and wall cleanly', () => {
+      const g = createGame(hk);
+      const beforeWall = g.wall.length;
+      const beforeHand = [...g.players[0].hand];
+      humanDiscard(g, 0);
+      assert(undoLastTurn(g), 'Undo returned false');
+      assert(g.wall.length === beforeWall, 'Wall count mismatch after undo');
+      assert(g.players[0].hand.length === beforeHand.length, 'Hand length mismatch after undo');
+    });
+
+    test('20 full simulated rounds across all 4 rulesets terminate cleanly without errors', () => {
+      for (const rs of RULESETS) {
+        for (let r = 0; r < 5; r++) {
+          const g = createGame(rs, { nearWinMode: r === 0 });
+          if (g.phase === 'charleston') completeCharleston(g, [0, 1]);
+          let guard = 0;
+          while (g.phase !== 'finished' && guard < 400) {
+            guard += 1;
+            if (g.phase === 'player-turn') {
+              const actions = getSelfTurnActions(g);
+              if (actions.canWin) {
+                declareSelfWin(g);
+              } else {
+                const adv = suggestBestDiscard(g.players[0].hand, g.players[0].melds, rs, {});
+                humanDiscard(g, adv ? adv.index : 0);
+              }
+            } else if (g.phase === 'claim-prompt') {
+              const winIdx = g.pendingClaims.options.findIndex((o) => o.type === 'win');
+              resolveHumanClaim(g, winIdx !== -1 ? winIdx : -1);
+            } else if (g.phase === 'bot-turn') {
+              stepBotTurn(g);
+            }
+          }
+          assert(g.phase === 'finished', `Round did not finish cleanly for ${rs.id}`);
+        }
+      }
+    });
+
+    summaryEl.textContent = `Tests completed: ${passed} passed, ${failed} failed`;
+    summaryEl.className = `summary ${failed === 0 ? 'pass' : 'fail'}`;
+    window.__TEST_RESULTS__ = { passed, failed };
+  </script>
+</body>
+</html>

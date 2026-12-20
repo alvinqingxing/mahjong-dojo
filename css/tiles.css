@@ -1,0 +1,201 @@
+/* Tactile 3D Mahjong Tiles & Beginner Label System */
+.mj-tile {
+  --tile-w: 48px;
+  --tile-h: 66px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile-w);
+  height: var(--tile-h);
+  padding: 2px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--tile-face-top) 0%, var(--tile-face-bottom) 100%);
+  border: 1px solid var(--tile-border);
+  border-bottom: 4px solid var(--tile-back-jade);
+  box-shadow: var(--shadow-tile);
+  flex-shrink: 0;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease, filter 140ms ease;
+  vertical-align: middle;
+}
+
+.mj-tile::after {
+  content: "";
+  position: absolute;
+  inset: 2px 2px 3px 2px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+
+.mj-tile svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Tile Sizes */
+.mj-tile--xs {
+  --tile-w: 30px;
+  --tile-h: 42px;
+  border-radius: 5px;
+  border-bottom-width: 3px;
+}
+
+.mj-tile--sm {
+  --tile-w: 38px;
+  --tile-h: 53px;
+  border-radius: 6px;
+  border-bottom-width: 3px;
+}
+
+.mj-tile--md {
+  --tile-w: 46px;
+  --tile-h: 64px;
+}
+
+.mj-tile--lg {
+  --tile-w: 58px;
+  --tile-h: 80px;
+  border-radius: 9px;
+  border-bottom-width: 5px;
+}
+
+.mj-tile--xl {
+  --tile-w: 76px;
+  --tile-h: 104px;
+  border-radius: 11px;
+  border-bottom-width: 6px;
+}
+
+/* Interactive Tile States */
+button.mj-tile {
+  cursor: pointer;
+}
+
+button.mj-tile:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-tile-lift);
+}
+
+.mj-tile.is-selected {
+  transform: translateY(-9px) !important;
+  box-shadow: 0 0 0 2px var(--gold), var(--shadow-tile-lift);
+  z-index: 3;
+}
+
+.mj-tile.is-hinted {
+  box-shadow: 0 0 0 2.5px var(--gold-bright), 0 0 16px rgba(245, 207, 122, 0.65);
+  animation: tilePulse 1.3s ease-in-out infinite;
+}
+
+.mj-tile.is-drawn {
+  margin-left: 8px;
+  box-shadow: 0 0 0 1.5px rgba(107, 196, 240, 0.7), var(--shadow-tile);
+}
+
+.mj-tile.is-correct {
+  box-shadow: 0 0 0 2.5px var(--jade-bright), 0 0 14px rgba(47, 179, 124, 0.6);
+}
+
+.mj-tile.is-wrong {
+  box-shadow: 0 0 0 2.5px var(--crimson), 0 0 14px rgba(224, 79, 79, 0.55);
+}
+
+.mj-tile.is-dimmed {
+  opacity: 0.45;
+  filter: saturate(0.6);
+}
+
+.mj-tile.is-red-five {
+  background: linear-gradient(180deg, #fff8f6 0%, #f9e2dc 100%);
+  border-color: #e4a39c;
+}
+
+.mj-tile--back {
+  background: linear-gradient(160deg, #259568 0%, #156244 100%);
+  border-color: #2fb37c;
+  border-bottom-color: #0d402c;
+}
+
+.mj-tile--back::after {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Beginner Corner Label */
+.mj-tile-label {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(255, 253, 248, 0.92);
+  color: var(--tile-ink-dark);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.mj-tile--xs .mj-tile-label {
+  font-size: 7.5px;
+  top: 1px;
+  left: 2px;
+  padding: 0 2px;
+}
+
+.mj-tile--lg .mj-tile-label,
+.mj-tile--xl .mj-tile-label {
+  font-size: 11px;
+  top: 4px;
+  left: 4px;
+  padding: 2px 4px;
+}
+
+.mj-tile-label[data-suit="dots"] { color: var(--tile-ink-blue); }
+.mj-tile-label[data-suit="bamboo"] { color: var(--tile-ink-green); }
+.mj-tile-label[data-suit="characters"] { color: var(--tile-ink-red); }
+.mj-tile-label[data-suit="winds"] { color: #243447; }
+.mj-tile-label[data-suit="dragons"] { color: var(--tile-ink-red); }
+.mj-tile-label[data-suit="bonus"] { color: #8c4b00; }
+.mj-tile-label[data-suit="joker"] { color: #6b21a8; }
+
+/* Instant CSS-only toggle for Beginner Labels */
+body.labels-off .mj-tile-label {
+  display: none;
+}
+
+/* Tile Rows & Groups */
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.tile-row--tight {
+  gap: 3px;
+}
+
+.tile-group {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 5px 6px 6px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+@keyframes tilePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--gold-bright), 0 0 10px rgba(245, 207, 122, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 3px var(--gold-bright), 0 0 20px rgba(245, 207, 122, 0.85);
+  }
+}
