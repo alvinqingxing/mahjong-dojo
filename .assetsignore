@@ -3,5 +3,6 @@
 .gitignore
 .DS_Store
 README.md
+LICENSE
 js/tests
 wrangler.jsonc

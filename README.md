@@ -128,3 +128,9 @@ mahjong-tutorial/
     └── tests/
         └── engine.test.html    # Browser-based engine test suite
 ```
+
+---
+
+## License
+
+This project is licensed under the MIT License — see [LICENSE](./LICENSE) for details.
